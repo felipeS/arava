@@ -2,16 +2,18 @@
   'use strict';
 
   var doc = document.documentElement;
-  doc.classList.add('js');
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Header: vidrio sobre el hero, blanco al hacer scroll */
+  /* Header: vidrio sobre el hero, blanco al hacer scroll.
+     Leemos scrollY antes de mutar clases en <html> para evitar reflow forzado. */
   var header = document.querySelector('.mainHeader');
+  var initialScrolled = window.scrollY > 40;
+  doc.classList.add('js');
   function onScroll() {
     header.classList.toggle('white', window.scrollY > 40);
   }
   if (header) {
-    onScroll();
+    header.classList.toggle('white', initialScrolled);
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
@@ -59,26 +61,33 @@
       return b;
     });
 
-    /* El video solo se descarga en escritorio y sin ahorro de datos */
+    /* El video solo se descarga en escritorio y sin ahorro de datos, en tiempo ocioso tras load */
     var video = hero.querySelector('video[data-src]');
     var conn = navigator.connection || {};
     var wantsVideo = video && !reduced && !conn.saveData && window.matchMedia('(min-width: 900px)').matches;
     if (wantsVideo) {
       window.addEventListener('load', function () {
-        video.addEventListener('canplay', function () {
-          if (current === 0) video.play().catch(function () {});
-        }, { once: true });
-        video.preload = 'auto';
-        video.src = video.dataset.src;
-        video.load();
+        var loadVideo = function () {
+          if (!video || video.src) return;
+          video.addEventListener('canplay', function () {
+            if (current === 0) video.play().catch(function () {});
+          }, { once: true });
+          video.preload = 'auto';
+          video.src = video.dataset.src;
+          video.load();
+        };
+        if ('requestIdleCallback' in window) requestIdleCallback(loadVideo, { timeout: 2500 });
+        else setTimeout(loadVideo, 1200);
       });
     } else if (video) {
       video.remove();
       video = null;
     }
 
-    /* Las diapositivas 2–5 empiezan ocultas (opacity: 0); se hidratan tras window.load
-       (o al instante si el usuario toca un punto) para no competir por ancho de banda inicial. */
+    /* Las diapositivas 2–5 empiezan ocultas (opacity: 0); cada una se hidrata poco antes
+       de mostrarse (o al instante si el usuario toca su punto) para no descargar cientos de KB
+       ocultos durante la carga inicial. */
+    var preTimer = null;
     function hydrateSlide(slide) {
       if (!slide || slide.dataset.hydrated) return;
       slide.dataset.hydrated = '1';
@@ -98,9 +107,6 @@
         }
       }
     }
-    window.addEventListener('load', function () {
-      slides.forEach(function (s, idx) { if (idx > 0) hydrateSlide(s); });
-    });
 
     function show(i) {
       current = (i + slides.length) % slides.length;
@@ -119,13 +125,20 @@
     }
     function schedule() {
       clearTimeout(timer);
+      clearTimeout(preTimer);
       if (reduced) return;
       var hold = current === 0 && video && video.src ? 14000 : 6000;
-      timer = setTimeout(function () { show(current + 1); }, hold);
+      var nextIdx = (current + 1) % slides.length;
+      preTimer = setTimeout(function () { hydrateSlide(slides[nextIdx]); }, Math.max(2500, hold - 1800));
+      timer = setTimeout(function () { show(nextIdx); }, hold);
     }
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) clearTimeout(timer);
-      else schedule();
+      if (document.hidden) {
+        clearTimeout(timer);
+        clearTimeout(preTimer);
+      } else {
+        schedule();
+      }
     });
     show(0);
   }
@@ -227,8 +240,11 @@
       }, { rootMargin: zone() });
       guards.forEach(function (el) { io.observe(el); });
     }
-    fab.classList.add('is-hidden');
-    watch();
+    /* Medimos antes de mutar clases y diferimos al siguiente frame para evitar reflow forzado. */
+    requestAnimationFrame(function () {
+      watch();
+      fab.classList.add('is-hidden');
+    });
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(watch, 150);
