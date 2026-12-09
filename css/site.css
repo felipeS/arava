@@ -1043,3 +1043,37 @@ footer {
   .facts li b { width: 104px; }
   .actions .btn { width: 100%; }
 }
+
+/* ---------- Home: marca dentro del H1 y texto de presentación (SEO, dic 2026) ---------- */
+.hero h1 .h1Brand {
+  display: block;
+  font-size: 0.52em;
+  letter-spacing: 5px;
+  margin-right: -5px; /* compensa el letter-spacing final para centrar */
+  margin-bottom: 14px;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.55);
+}
+.experience .leadMore { margin-top: 18px; }
+.experience .leadFacts {
+  max-width: 620px;
+  margin: 14px auto 0;
+  font-size: 16px;
+  color: #444;
+  line-height: 1.55;
+}
+.experience .leadFacts li { position: relative; padding-left: 18px; text-align: left; }
+.experience .leadFacts li + li { margin-top: 8px; }
+.experience .leadFacts li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+@media (max-width: 768px) {
+  .hero h1 .h1Brand { font-size: 0.52em; letter-spacing: 4px; margin-right: -4px; margin-bottom: 10px; }
+  .experience .leadFacts li { padding-left: 16px; }
+}
