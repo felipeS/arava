@@ -27,6 +27,14 @@ RewriteRule ^ https://aravaconstrucciones.com%1 [R=301,L,NE]
 RewriteCond %{THE_REQUEST} ^\S+\s+(?:https?://[^/\s]+)?/index(\.html)?[?\s]
 RewriteRule ^ https://%{HTTP_HOST}/ [R=301,L]
 
+# 2b. /pagina.html → /pagina (301), con la misma query. Mira la petición original
+#     (THE_REQUEST): cuando la regla 4 sirve pagina.html por dentro para /pagina,
+#     THE_REQUEST sigue siendo /pagina, así que no hay bucle. /index.html ya lo
+#     resuelve la regla 2; 404.html se deja como está.
+RewriteCond %{THE_REQUEST} ^\S+\s+(?:https?://[^/\s]+)?/+([a-z0-9-]+)\.html[?\s] [NC]
+RewriteCond %1 !^(index|404)$ [NC]
+RewriteRule ^ https://aravaconstrucciones.com/%1 [R=301,L,NE]
+
 # 3. /pagina/ → /pagina (301). Con la barra final, las rutas relativas de la página
 #    (css/site.css) apuntarían a /pagina/css/site.css y la página saldría sin estilos.
 #    Las carpetas reales (assets/, css/, js/) no se tocan. La primera línea evita un bucle:
